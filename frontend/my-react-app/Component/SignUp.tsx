@@ -1,36 +1,42 @@
-import { Link, redirect, useNavigate } from 'react-router-dom'
-import { useContext, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import { AuthContext } from '../context/AuthContext'
+import { isAxiosError } from 'axios'
 import { instance } from '../api/api'
 
 
 const SignUp = () => {
-  const { login } = useContext(AuthContext)
   const navigate = useNavigate()
   const [username, setuserName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
 
-  const handleSubmit = (event:any) => {
+  const handleSubmit = async (event:any) => {
     event.preventDefault()
 
     if (!username.trim() || !email.trim() || !password.trim()) {
+      setError('Please complete all fields.')
       return
     }
 
-    const fetch = async () => {
-      const response = await instance.post('api/users/', {
-      username,
-      email,
-      password
-      });
-      console.log(response.data)
-     
+    setError('')
+    try {
+      await instance.post('api/users/', {
+        username,
+        email,
+        password,
+      })
+      navigate('/signin')
+    } catch (requestError) {
+      if (isAxiosError(requestError) && requestError.response?.data) {
+        const messages = Object.values(requestError.response.data).flat()
+        setError(messages.join(' '))
+      } else {
+        setError('Could not create account. Please try again.')
+      }
     }
-    fetch()
-    navigate('/signin')
   }
 
   return (
@@ -75,6 +81,8 @@ const SignUp = () => {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </label>
+
+            {error ? <p style={styles.errorText}>{error}</p> : null}
 
             <button style={styles.button} type="submit">Create Account</button>
           </form>
@@ -159,6 +167,11 @@ const styles: Record<string, CSSProperties> = {
   helperText: {
     marginTop: '16px',
     color: '#cbd5e1',
+  },
+  errorText: {
+    margin: '0 0 8px',
+    color: '#fda4af',
+    fontSize: '14px',
   },
   link: {
     color: '#7dd3fc',

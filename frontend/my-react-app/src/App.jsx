@@ -32,29 +32,29 @@ function App() {
   const [name, setName] = useState()
   const messagesEndRef = useRef(null)
   
-  const useSimplerTimer = () => {
-    const [time, setTime] = useState({
-      timeValue: 0,
-      prevTime: Date.now()
-    });
+  // const useSimplerTimer = () => {
+  //   const [time, setTime] = useState({
+  //     timeValue: 0,
+  //     prevTime: Date.now()
+  //   });
 
-    useEffect(() => {
-      const interval = setInterval(() => {
-        const now = Date.now();
+  //   useEffect(() => {
+  //     const interval = setInterval(() => {
+  //       const now = Date.now();
 
-        setTime(prev => ({
-          timeValue: prev.timeValue + (now - prev.prevTime),
-          prevTime: now
-        }));
-      }, 1000);
+  //       setTime(prev => ({
+  //         timeValue: prev.timeValue + (now - prev.prevTime),
+  //         prevTime: now
+  //       }));
+  //     }, 1000);
 
-      return () => clearInterval(interval);
-    }, []);
+  //     return () => clearInterval(interval);
+  //   }, []);
 
-   return Math.round(time.timeValue / 1000);
-  };
+  //  return Math.round(time.timeValue / 1000);
+  // };
 
-  const elapsedTime = useSimplerTimer(loading);
+  // const elapsedTime = useSimplerTimer(loading);
  
  
 
@@ -152,7 +152,7 @@ function App() {
             <p className="sidebar-label">Last Pdf Upload</p>
             
             {name?.map((pdf) => (
-              <div key={pdf.id}>
+              <div className="pdf-name" key={pdf.id} title={pdf.name}>
                 {pdf.name}
               </div>
             ))}
@@ -188,7 +188,7 @@ function App() {
             {error && <p className="error-message">{error}</p>}
             <div ref={messagesEndRef} />
           </div>
-          {loading && <p>Thinking... {seconds}s</p>}
+          
           <form className="composer" onSubmit={handleSubmit}>
             <textarea
               className="prompt-input"

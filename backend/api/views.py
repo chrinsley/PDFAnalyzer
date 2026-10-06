@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import PromptTemplate
 import PyPDF2
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from .models import UploadedPDF
 from rest_framework import viewsets
@@ -99,6 +99,11 @@ def uploadpdfList(request):
         
 
 class UserViewset(viewsets.ModelViewSet):
-    queryset = User.objects.all()
+    queryset = User.objects.order_by('pk')
     serializer_class = UserSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminUser]
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [AllowAny()]
+        return super().get_permissions()

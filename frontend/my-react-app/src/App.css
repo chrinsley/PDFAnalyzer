@@ -41,6 +41,7 @@ body {
 }
 
 .sidebar {
+  min-width: 0;
   background: rgba(2, 6, 23, 0.85);
   border-right: 1px solid rgba(148, 163, 184, 0.14);
   padding: 20px;
@@ -56,6 +57,7 @@ body {
 }
 
 .sidebar-card {
+  min-width: 0;
   background: rgba(15, 23, 42, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 16px;
@@ -77,6 +79,7 @@ body {
 .upload-pill {
   display: inline-block;
   width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: 10px;
   background: linear-gradient(135deg, #38bdf8, #2563eb);
@@ -84,6 +87,17 @@ body {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pdf-name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pdf-name + .pdf-name {
+  margin-top: 4px;
 }
 
 .sidebar input {
