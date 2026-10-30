@@ -74,10 +74,10 @@ function App() {
 
     const trimmedPrompt = prompt.trim()
 
-    if (!trimmedPrompt) {
-      setError('Please enter a prompt to process the PDF.')
-      return
-    }
+    // if (!trimmedPrompt) {
+    //   setError('Please enter a prompt to process the PDF.')
+    //   return
+    // }
 
     setMessages((prev) => [...prev, { role: 'user', content: trimmedPrompt }])
 
