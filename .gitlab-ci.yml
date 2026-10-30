@@ -8,6 +8,7 @@ test_backend:
   image: python:3.12
 
   before_script:
+    - cd backend
     - python --version
     - pip install -r requirements.txt
 
