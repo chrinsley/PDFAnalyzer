@@ -13,11 +13,11 @@ test_backend:
 
   variables:
     POSTGRES_DB: testdb
-    POSTGRES_USER: postgres
+    POSTGRES_USER: admin
     POSTGRES_PASSWORD: password
 
     DB_NAME: testdb
-    DB_USER: postgres
+    DB_USER: admin
     DB_PASSWORD: password
     DB_HOST: postgres
     DB_PORT: "5432"
@@ -30,6 +30,7 @@ test_backend:
   script:
     - python manage.py check
     - python manage.py test
+
 
 build_backend:
   stage: build
