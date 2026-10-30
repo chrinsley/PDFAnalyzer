@@ -125,7 +125,7 @@ function App() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, loading])
 
   useEffect(() => {
     try {
@@ -184,6 +184,17 @@ function App() {
                 </div>
               </div>
             ))}
+
+            {loading && (
+              <div className="message-row assistant">
+                <div className="avatar ai">A</div>
+                <div className="bubble assistant-bubble typing-indicator" role="status" aria-label="Assistant is typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            )}
 
             {error && <p className="error-message">{error}</p>}
             <div ref={messagesEndRef} />
