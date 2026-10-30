@@ -1,8 +1,23 @@
-stages:
-    -test
 
-run_test:
-    stage: test
-    image: python:3.12
-    script: -pip install -r requirements.txt
-            -python manage.py test
+stages:
+  - test
+  - build
+
+test_backend:
+  stage: test
+  image: python:3.12
+
+  before_script:
+    - python --version
+    - pip install -r requirements.txt
+
+  script:
+    - python manage.py check
+    - python manage.py test
+
+build_backend:
+  stage: build
+  image: python:3.12
+
+  script:
+    - echo "Backend build completed successfully"
