@@ -7,8 +7,22 @@ test_backend:
   stage: test
   image: python:3.12
 
+  services:
+    - name: postgres:16
+      alias: postgres
+
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: password
+
+    DB_NAME: testdb
+    DB_USER: postgres
+    DB_PASSWORD: password
+    DB_HOST: postgres
+    DB_PORT: "5432"
+
   before_script:
-    - cd backend
     - python --version
     - pip install -r requirements.txt
 
@@ -21,4 +35,4 @@ build_backend:
   image: python:3.12
 
   script:
-    - echo "Backend build completed successfully"
+    - echo "Backend build stage completed successfully"
