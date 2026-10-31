@@ -16,9 +16,9 @@ test_backend:
     POSTGRES_USER: admin
     POSTGRES_PASSWORD: password
 
-    DB_NAME: testdb
+    DB_NAME: events
     DB_USER: admin
-    DB_PASSWORD: password
+    DB_PASSWORD: mypassword123
     DB_HOST: postgres
     DB_PORT: "5432"
 
