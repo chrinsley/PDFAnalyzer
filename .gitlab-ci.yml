@@ -12,9 +12,9 @@ test_backend:
       alias: postgres
 
   variables:
-    POSTGRES_DB: testdb
+    POSTGRES_DB: events
     POSTGRES_USER: admin
-    POSTGRES_PASSWORD: password
+    POSTGRES_PASSWORD: mypassword123
 
     DB_NAME: events
     DB_USER: admin
