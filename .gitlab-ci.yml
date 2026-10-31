@@ -37,4 +37,5 @@ build_backend:
   image: python:3.12
 
   script:
-    - docker compose up
+    - ./backend
+    - docker build -t my-django-app .
