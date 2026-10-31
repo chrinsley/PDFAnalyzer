@@ -37,4 +37,4 @@ build_backend:
   image: python:3.12
 
   script:
-    - echo "Backend build stage completed successfully"
+    - docker compose up
