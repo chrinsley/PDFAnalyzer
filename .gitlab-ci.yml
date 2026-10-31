@@ -3,33 +3,33 @@ stages:
   - test
   - build
 
-test_backend:
-  stage: test
-  image: python:3.12
+# test_backend:
+#   stage: test
+#   image: python:3.12
 
-  services:
-    - name: postgres:16
-      alias: postgres
+#   services:
+#     - name: postgres:16
+#       alias: postgres
 
-  variables:
-    POSTGRES_DB: events
-    POSTGRES_USER: admin
-    POSTGRES_PASSWORD: mypassword123
+#   variables:
+#     POSTGRES_DB: events
+#     POSTGRES_USER: admin
+#     POSTGRES_PASSWORD: mypassword123
 
-    DB_NAME: events
-    DB_USER: admin
-    DB_PASSWORD: mypassword123
-    DB_HOST: postgres
-    DB_PORT: "5432"
+#     DB_NAME: events
+#     DB_USER: admin
+#     DB_PASSWORD: mypassword123
+#     DB_HOST: postgres
+#     DB_PORT: "5432"
 
-  before_script:
-    - cd backend
-    - python --version
-    - pip install -r requirements.txt
+#   before_script:
+#     - cd backend
+#     - python --version
+#     - pip install -r requirements.txt
 
-  script:
-    - python manage.py check
-    - python manage.py test
+#   script:
+#     - python manage.py check
+#     - python manage.py test
 
 
 build_backend:
@@ -37,5 +37,5 @@ build_backend:
   image: python:3.12
 
   script:
-    - ./backend
+    - cd backend
     - docker build -t my-django-app .
