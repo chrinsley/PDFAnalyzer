@@ -48,7 +48,9 @@ build_backend:
 
   before_script:
     - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
 
   script:
     - cd backend
-    - docker build -t my-django-app .
+    - docker build -t new-app .
+    - docker push "$CI_REGISTRY_IMAGE:latest"
