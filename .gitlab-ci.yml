@@ -32,9 +32,22 @@ stages:
 #     - python manage.py test
 
 
+
 build_backend:
   stage: build
-  image: python:3.12
+
+  image: docker:27-cli
+
+  services:
+    - name: docker:27-dind
+      alias: docker
+
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+
+  before_script:
+    - docker info
 
   script:
     - cd backend
