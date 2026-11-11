@@ -36,6 +36,12 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
 ]
 
+CORS_ALLOWED_ORIGINS = [
+    "https://image-classifier-khaki.vercel.app",
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+
 
 # Application definition
 
@@ -151,10 +157,3 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost",
-    "http://localhost:80",
-    "http://localhost:5173",
-    "http://localhost:3000",
-]

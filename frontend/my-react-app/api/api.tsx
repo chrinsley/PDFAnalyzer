@@ -1,6 +1,11 @@
 import axios from 'axios'
 
-const API = 'http://localhost:8000/'
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? 'https://image-classifier-fojs.onrender.com'
+    : 'http://localhost:8000')
+const API = `${API_URL.replace(/\/+$/, '')}/`
 
 let isRefreshing = false
 let failedQueue: Array<{ resolve: (value: string) => void; reject: (reason?: unknown) => void }> = []
@@ -90,4 +95,3 @@ instance.interceptors.response.use(
     return Promise.reject(error)
   }
 )
-
