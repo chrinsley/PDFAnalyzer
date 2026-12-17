@@ -37,9 +37,10 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 CORS_ALLOWED_ORIGINS = [
-    "https://image-classifier-khaki.vercel.app",
-    "http://localhost:3000",
+    "http://localhost",
+    "http://127.0.0.1",
     "http://localhost:5173",
+
 ]
 
 

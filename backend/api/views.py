@@ -12,17 +12,23 @@ from rest_framework import viewsets
 from django.contrib.auth.models import User
 from .serializer import UserSerializer, UploadListSerializer
 from django.http import JsonResponse
+import os
+from groq import Groq
+from dotenv import load_dotenv
 
+
+
+load_dotenv()
+client = Groq(
+    api_key=os.getenv("GROQ_API_KEY")
+)
 def pdf_to_text(pdf_path):
     with open(pdf_path, 'rb') as file:
         reader = PyPDF2.PdfReader(file)
         pages = [page.extract_text() for page in reader.pages]
     return '\n'.join(pages)
 
-llm = ChatOllama(
-    model="qwen2.5",
-    base_url="http://ollama:11434"
-)
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
@@ -71,13 +77,25 @@ def uploadpdf(request):
         template="{pdf_text}\n\n{prompt}"
     )
 
-    response = llm.invoke(prompt_template.format(**content))
+    chat_completion = client.chat.completions.create(
+    messages=[
+        {
+            "role": "user",
+            "content": prompt_template.format(**content)
+        }
+    ],
+   model="openai/gpt-oss-120b",
+)
 
-    print("LLM finished.")
+    print(chat_completion.choices[0].message.content)
+
+    # response = llm.invoke(prompt_template.format(**content))
+
+    # print("LLM finished.")
 
 
 
-    return Response({'response': response.content})
+    return Response({'response': chat_completion.choices[0].message.content})
 
 
 @api_view(['GET'])
