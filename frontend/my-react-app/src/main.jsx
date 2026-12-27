@@ -11,7 +11,7 @@ const ProtectedRoute = () => {
   const { token } = useContext(AuthContext)
 
 
-  return token ? <App /> : <Navigate to="/signin" replace />
+  return token ? <App key={token} /> : <Navigate to="/signin" replace />
 }
 
 const router = createBrowserRouter([

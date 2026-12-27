@@ -1,35 +1,63 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { instance } from '../api/api'
-import AuthContextProvider, { AuthContext } from '../context/AuthContext'
+import { AuthContext } from '../context/AuthContext'
 import DeleteButton from '../Component/DeleteButton'
 
+const initialMessages = [{ role: 'assistant', content: 'Upload a PDF and start a conversation.' }]
+
+const getChatStorageKey = (token) => {
+  if (!token) {
+    return null
+  }
+
+  try {
+    const encodedPayload = token.split('.')[1]
+    if (!encodedPayload) {
+      return null
+    }
+
+    const base64Payload = encodedPayload
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(encodedPayload.length + ((4 - (encodedPayload.length % 4)) % 4), '=')
+    const userId = JSON.parse(window.atob(base64Payload)).user_id
+
+    return userId == null ? null : `pdf-chat-messages-${userId}`
+  } catch (tokenError) {
+    console.error('Could not identify the account for chat history:', tokenError)
+    return null
+  }
+}
+
+const loadChatMessages = (storageKey) => {
+  if (typeof window === 'undefined' || !storageKey) {
+    return initialMessages
+  }
+
+  try {
+    const savedMessages = localStorage.getItem(storageKey)
+    if (savedMessages) {
+      const parsedMessages = JSON.parse(savedMessages)
+      if (Array.isArray(parsedMessages) && parsedMessages.length > 0) {
+        return parsedMessages
+      }
+    }
+  } catch (storageError) {
+    console.error('Failed to load saved chat history:', storageError)
+  }
+
+  return initialMessages
+}
 
 function App() {
+  const { logout, token } = useContext(AuthContext)
+  const chatStorageKey = getChatStorageKey(token)
   const [file, setFile] = useState(null)
   const [prompt, setPrompt] = useState('')
-  const [messages, setMessages] = useState(() => {
-    if (typeof window === 'undefined') {
-      return [{ role: 'assistant', content: 'Upload a PDF and start a conversation.' }]
-    }
-
-    try {
-      const savedMessages = localStorage.getItem('pdf-chat-messages')
-      if (savedMessages) {
-        const parsedMessages = JSON.parse(savedMessages)
-        if (Array.isArray(parsedMessages) && parsedMessages.length > 0) {
-          return parsedMessages
-        }
-      }
-    } catch (storageError) {
-      console.error('Failed to load saved chat history:', storageError)
-    }
-
-    return [{ role: 'assistant', content: 'Upload a PDF and start a conversation.' }]
-  })
+  const [messages, setMessages] = useState(() => loadChatMessages(chatStorageKey))
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
-  const { logout } = useContext(AuthContext)
   const [name, setName] = useState([])
   const messagesEndRef = useRef(null)
   
@@ -154,13 +182,17 @@ function App() {
   }, [messages, loading])
 
   useEffect(() => {
+    if (!chatStorageKey) {
+      return
+    }
+
     try {
-      localStorage.setItem('pdf-chat-messages', JSON.stringify(messages))
+      localStorage.setItem(chatStorageKey, JSON.stringify(messages))
       
     } catch (storageError) {
       console.error('Failed to save chat history:', storageError)
     }
-  }, [messages])
+  }, [chatStorageKey, messages])
 
   return (
     <div className="page-shell">
