@@ -139,27 +139,27 @@ body {
 }
 
 .logout-button {
+  margin-left: auto;
   flex-shrink: 0;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  border: 1px solid #ef4444;
   border-radius: 10px;
   padding: 8px 13px;
-  background: rgba(30, 41, 59, 0.65);
-  color: #cbd5e1;
+  background: #dc2626;
+  color: #fff;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, background 150ms ease;
 }
 
 .logout-button:hover {
-  color: #f8fafc;
-  border-color: rgba(56, 189, 248, 0.6);
-  background: rgba(30, 41, 59, 0.95);
+  border-color: #b91c1c;
+  background: #b91c1c;
 }
 
 .logout-button:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #f87171;
   outline-offset: 3px;
 }
 
