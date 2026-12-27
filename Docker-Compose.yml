@@ -1,41 +1,22 @@
 services:
-  frontend:
-    build: ./frontend/my-react-app
-    ports:
-      - "80:80"
-
   backend:
     build: ./backend
-    env_file:
-      - ./backend/.env
-    ports:
-      - "8000:8000"
-    depends_on:
-      - postgres
-      - ollama
+    image: ${CI_REGISTRY_IMAGE}/backend:latest
 
-  postgres:
-    image: postgres:17
-    container_name: postgres-events
+  frontend:
+    build: ./frontend
+    image: ${CI_REGISTRY_IMAGE}/frontend:latest
 
-    environment:
-      POSTGRES_DB: events
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: mypassword123
-
-    ports:
-      - "5432:5432"
-
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-  
   ollama:
-    image: ollama/ollama
-    ports:
-      - "11434:11434"
+    image: ollama/ollama:latest
     volumes:
       - ollama_data:/root/.ollama
 
+  db:
+    image: postgres:16
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
 volumes:
-  postgres_data:
   ollama_data:
+  postgres_data:
