@@ -162,13 +162,13 @@ function App() {
 
         <main className="chat-panel">
           <div className="chat-header">
-            <div>
+            <div className="chat-heading">
               <p className="eyebrow">AI Assistant</p>
-              <div>
-                <button onClick={logout}><a>Logout</a></button>
-              </div>
               <h1>Ask anything about your document</h1>
             </div>
+            <button className="logout-button" type="button" onClick={logout}>
+              Logout
+            </button>
           </div>
 
           <div className="messages">
