@@ -97,7 +97,7 @@ function App() {
         throw new Error('Upload failed')
       }
 
-
+      console.log(res.data.response)
       const assistantReply = res.data.response || 'No response returned from the server.'
       setMessages((prev) => [...prev, { role: 'assistant', content: assistantReply }])
     } catch (uploadError) {
