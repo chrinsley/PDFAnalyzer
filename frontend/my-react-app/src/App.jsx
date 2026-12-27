@@ -131,7 +131,9 @@ function App() {
 
     setError(null)
     try {
-      await instance.delete(`api/uploadpdf/${pdf.id}/`)
+      const response = await instance.delete(`api/uploadpdf/${pdf.id}/`)
+      console.log(response.data)
+      console.log(response.status)
       setName((currentName) => currentName.filter((item) => item.id !== pdf.id))
     } catch (deleteError) {
       console.error(deleteError)
