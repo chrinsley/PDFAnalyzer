@@ -1,9 +1,8 @@
-
 stages:
   - test
   - build
 
-build_images:
+build_backend:
   stage: build
 
   image: docker:27-cli
@@ -21,11 +20,5 @@ build_images:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
 
   script:
-    # Build application images
-    - docker compose build
-
-    # Push images to GitLab Container Registry
-    - docker compose push
-
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - docker build -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:latest"
