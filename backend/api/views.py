@@ -87,14 +87,9 @@ def uploadpdf(request):
    model="openai/gpt-oss-120b",
 )
 
-    print(chat_completion.choices[0].message.content)
-
     # response = llm.invoke(prompt_template.format(**content))
 
     # print("LLM finished.")
-
-
-
     return Response({'response': chat_completion.choices[0].message.content})
 
 
@@ -104,16 +99,23 @@ def uploadpdfList(request):
     if request.method != 'GET':
         return Response({'error': 'Method not allowed'}, status=405)
     
-
     pdf_info = UploadedPDF.objects.filter(user=request.user)
-    
     new_data = UploadListSerializer(pdf_info, many=True)
-        
-   
-   
-
-
     return Response(new_data.data)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_uploaded_pdf(request, pdf_id):
+    try:
+        pdf = UploadedPDF.objects.get(id=pdf_id, user=request.user)
+    except UploadedPDF.DoesNotExist:
+        return Response({'error': 'PDF not found'}, status=404)
+
+    if pdf.file:
+        pdf.file.delete(save=False)
+    pdf.delete()
+    return Response(status=204)
         
 
 class UserViewset(viewsets.ModelViewSet):

@@ -22,4 +22,4 @@ class UserSerializer(serializers.ModelSerializer):
 class UploadListSerializer(serializers.ModelSerializer):
     class Meta:
         model = UploadedPDF
-        fields = ['name']
+        fields = ['id', 'name']

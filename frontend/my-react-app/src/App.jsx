@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { instance } from '../api/api'
 import AuthContextProvider, { AuthContext } from '../context/AuthContext'
+import DeleteButton from '../Component/DeleteButton'
 
 
 function App() {
@@ -29,7 +30,7 @@ function App() {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const { logout } = useContext(AuthContext)
-  const [name, setName] = useState()
+  const [name, setName] = useState([])
   const messagesEndRef = useRef(null)
   
   // const useSimplerTimer = () => {
@@ -123,6 +124,21 @@ function App() {
     fetchUploadList()
   }, [])
 
+  const handleDeletePdf = async (pdf) => {
+    if (!window.confirm(`Delete "${pdf.name}"?`)) {
+      return
+    }
+
+    setError(null)
+    try {
+      await instance.delete(`api/uploadpdf/${pdf.id}/`)
+      setName((currentName) => currentName.filter((item) => item.id !== pdf.id))
+    } catch (deleteError) {
+      console.error(deleteError)
+      setError('Could not delete the PDF. Please try again.')
+    }
+  }
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
@@ -153,7 +169,11 @@ function App() {
             
             {name?.map((pdf) => (
               <div className="pdf-name" key={pdf.id} title={pdf.name}>
-                {pdf.name}
+                <span className="pdf-name-text">{pdf.name}</span>
+                <DeleteButton
+                  onDelete={() => handleDeletePdf(pdf)}
+                  label={`Delete ${pdf.name}`}
+                />
               </div>
             ))}
             
