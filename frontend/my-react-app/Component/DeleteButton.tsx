@@ -1,4 +1,4 @@
-export default function DeleteButton({ onDelete, label = 'Delete item' }) {
+export default function DeleteButton({ onDelete, label = 'Delete item', disabled = false }) {
   return (
     <button
       type="button"
@@ -6,6 +6,7 @@ export default function DeleteButton({ onDelete, label = 'Delete item' }) {
       onClick={onDelete}
       aria-label={label}
       title={label}
+      disabled={disabled}
     >
       <svg
         aria-hidden="true"

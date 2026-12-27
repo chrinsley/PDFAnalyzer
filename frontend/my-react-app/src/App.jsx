@@ -112,12 +112,17 @@ function App() {
    const fetchUploadList = async () => {
     try {
       const response = await instance.get("api/uploadpdfList/");
-      setName(response.data);
-      
-     
-     
+      if (!Array.isArray(response.data)) {
+        throw new Error('The upload list response is not a list.')
+      }
+
+      setName(response.data)
+      if (response.data.some((pdf) => pdf.id == null)) {
+        setError('The server did not return IDs for uploaded PDFs. Restart the backend and reload this page.')
+      }
     } catch (error) {
       console.error(error);
+      setError('Could not load uploaded PDFs.')
     }
   };
   useEffect(() => {
@@ -125,15 +130,18 @@ function App() {
   }, [])
 
   const handleDeletePdf = async (pdf) => {
+    if (pdf.id == null) {
+      setError('This PDF has no record ID. Restart the backend and reload the page before deleting it.')
+      return
+    }
+
     if (!window.confirm(`Delete "${pdf.name}"?`)) {
       return
     }
 
     setError(null)
     try {
-      const response = await instance.delete(`api/uploadpdf/${pdf.id}/`)
-      console.log(response.data)
-      console.log(response.status)
+      await instance.delete(`api/uploadpdf/${pdf.id}/`)
       setName((currentName) => currentName.filter((item) => item.id !== pdf.id))
     } catch (deleteError) {
       console.error(deleteError)
@@ -169,12 +177,13 @@ function App() {
           <div className="sidebar-card compact">
             <p className="sidebar-label">Last Pdf Upload</p>
             
-            {name?.map((pdf) => (
-              <div className="pdf-name" key={pdf.id} title={pdf.name}>
+            {name?.map((pdf, index) => (
+              <div className="pdf-name" key={pdf.id ?? `${pdf.name}-${index}`} title={pdf.name}>
                 <span className="pdf-name-text">{pdf.name}</span>
                 <DeleteButton
                   onDelete={() => handleDeletePdf(pdf)}
                   label={`Delete ${pdf.name}`}
+                  disabled={pdf.id == null}
                 />
               </div>
             ))}

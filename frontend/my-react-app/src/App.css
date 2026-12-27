@@ -124,6 +124,11 @@ body {
   color: #fecaca;
 }
 
+.delete-pdf-button:disabled {
+  color: #64748b;
+  cursor: not-allowed;
+}
+
 .delete-pdf-button:focus-visible {
   outline: 2px solid #f87171;
   outline-offset: 2px;
