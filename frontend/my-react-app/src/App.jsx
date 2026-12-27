@@ -97,7 +97,7 @@ function App() {
         throw new Error('Upload failed')
       }
 
-      console.log(res.data.response)
+      
       const assistantReply = res.data.response || 'No response returned from the server.'
       setMessages((prev) => [...prev, { role: 'assistant', content: assistantReply }])
     } catch (uploadError) {
@@ -113,7 +113,7 @@ function App() {
       const response = await instance.get("api/uploadpdfList/");
       setName(response.data);
       
-      console.log(response.data)
+     
      
     } catch (error) {
       console.error(error);
