@@ -4,165 +4,115 @@ import { instance } from '../api/api'
 import { AuthContext } from '../context/AuthContext'
 import DeleteButton from '../Component/DeleteButton'
 
-const initialMessages = [{ role: 'assistant', content: 'Upload a PDF and start a conversation.' }]
-
-const getChatStorageKey = (token) => {
-  if (!token) {
-    return null
-  }
-
-  try {
-    const encodedPayload = token.split('.')[1]
-    if (!encodedPayload) {
-      return null
-    }
-
-    const base64Payload = encodedPayload
-      .replace(/-/g, '+')
-      .replace(/_/g, '/')
-      .padEnd(encodedPayload.length + ((4 - (encodedPayload.length % 4)) % 4), '=')
-    const userId = JSON.parse(window.atob(base64Payload)).user_id
-
-    return userId == null ? null : `pdf-chat-messages-${userId}`
-  } catch (tokenError) {
-    console.error('Could not identify the account for chat history:', tokenError)
-    return null
-  }
-}
-
-const loadChatMessages = (storageKey) => {
-  if (typeof window === 'undefined' || !storageKey) {
-    return initialMessages
-  }
-
-  try {
-    const savedMessages = localStorage.getItem(storageKey)
-    if (savedMessages) {
-      const parsedMessages = JSON.parse(savedMessages)
-      if (Array.isArray(parsedMessages) && parsedMessages.length > 0) {
-        return parsedMessages
-      }
-    }
-  } catch (storageError) {
-    console.error('Failed to load saved chat history:', storageError)
-  }
-
-  return initialMessages
+const initialMessage = {
+  role: 'assistant',
+  content: 'Upload a PDF and start a conversation.',
 }
 
 function App() {
-  const { logout, token } = useContext(AuthContext)
-  const chatStorageKey = getChatStorageKey(token)
   const [file, setFile] = useState(null)
   const [prompt, setPrompt] = useState('')
-  const [messages, setMessages] = useState(() => loadChatMessages(chatStorageKey))
+  const [messages, setMessages] = useState([initialMessage])
+  const [conversationId, setConversationId] = useState(null)
+  const [conversations, setConversations] = useState([])
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const { logout } = useContext(AuthContext)
   const [name, setName] = useState([])
   const messagesEndRef = useRef(null)
-  
-  // const useSimplerTimer = () => {
-  //   const [time, setTime] = useState({
-  //     timeValue: 0,
-  //     prevTime: Date.now()
-  //   });
-
-  //   useEffect(() => {
-  //     const interval = setInterval(() => {
-  //       const now = Date.now();
-
-  //       setTime(prev => ({
-  //         timeValue: prev.timeValue + (now - prev.prevTime),
-  //         prevTime: now
-  //       }));
-  //     }, 1000);
-
-  //     return () => clearInterval(interval);
-  //   }, []);
-
-  //  return Math.round(time.timeValue / 1000);
-  // };
-
-  // const elapsedTime = useSimplerTimer(loading);
- 
- 
 
   const handleFileChange = (event) => {
     setFile(event.target.files?.[0] ?? null)
     setError(null)
   }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    setError(null)
-
-    if (!file) {
-      setError('Please choose a PDF file before submitting.')
-      return
-    }
-
-    const trimmedPrompt = prompt.trim()
-
-    // if (!trimmedPrompt) {
-    //   setError('Please enter a prompt to process the PDF.')
-    //   return
-    // }
-
-    setMessages((prev) => [...prev, { role: 'user', content: trimmedPrompt }])
-
-    const formData = new FormData()
-    formData.append('name', file.name)
-    formData.append('file', file)
-    formData.append('prompt', trimmedPrompt)
-
-    setLoading(true)
-    setPrompt('')
-    
-
+  const fetchUploadList = async () => {
     try {
-      const res = await instance.post('api/uploadpdf/', formData)
-
-      if (res.status !== 200) {
-        throw new Error('Upload failed')
-      }
-
-      
-      const assistantReply = res.data.response || 'No response returned from the server.'
-      setMessages((prev) => [...prev, { role: 'assistant', content: assistantReply }])
-    } catch (uploadError) {
-      setError(uploadError.message)
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Sorry, I could not generate a response.' }])
-    } finally {
-      setLoading(false)
-    }
-  }
-
-   const fetchUploadList = async () => {
-    try {
-      const response = await instance.get("api/uploadpdfList/");
+      const response = await instance.get('api/uploadpdfList/')
       if (!Array.isArray(response.data)) {
         throw new Error('The upload list response is not a list.')
       }
 
       setName(response.data)
-      if (response.data.some((pdf) => pdf.id == null)) {
-        setError('The server did not return IDs for uploaded PDFs. Restart the backend and reload this page.')
-      }
     } catch (error) {
-      console.error(error);
+      console.error('Could not load uploaded PDFs:', error)
       setError('Could not load uploaded PDFs.')
     }
-  };
-  useEffect(() => {
-    fetchUploadList()
-  }, [])
+  }
 
-  const handleDeletePdf = async (pdf) => {
-    if (pdf.id == null) {
-      setError('This PDF has no record ID. Restart the backend and reload the page before deleting it.')
+  const loadConversation = async (id) => {
+    try {
+      const response = await instance.get(`api/conversations/${id}/`)
+      setConversationId(response.data.id)
+      setMessages(response.data.messages.length ? response.data.messages : [initialMessage])
+      setError(null)
+    } catch (loadError) {
+      console.error('Could not load conversation:', loadError)
+      setError('Could not load this conversation.')
+    }
+  }
+
+  const fetchConversations = async () => {
+    try {
+      const response = await instance.get('api/conversations/')
+      if (!Array.isArray(response.data)) {
+        throw new Error('The conversation list response is not a list.')
+      }
+
+      setConversations(response.data)
+      if (response.data.length > 0) {
+        await loadConversation(response.data[0].id)
+      } else {
+        setConversationId(null)
+        setMessages([initialMessage])
+      }
+    } catch (loadError) {
+      console.error('Could not load conversations:', loadError)
+      setError('Could not load your conversations.')
+    }
+  }
+
+  const createConversation = async (title = 'New Conversation') => {
+    try {
+      const response = await instance.post('api/conversations/', { title })
+      setConversations((current) => [response.data, ...current])
+      setConversationId(response.data.id)
+      setMessages([initialMessage])
+      setError(null)
+      return response.data
+    } catch (createError) {
+      console.error('Could not create conversation:', createError)
+      setError('Could not create a new conversation.')
+      return null
+    }
+  }
+
+  const handleDeleteConversation = async (conversation) => {
+    if (!window.confirm(`Delete "${conversation.title}" and its messages?`)) {
       return
     }
 
+    try {
+      await instance.delete(`api/conversations/${conversation.id}/`)
+      const remaining = conversations.filter((item) => item.id !== conversation.id)
+      setConversations(remaining)
+
+      if (conversationId === conversation.id) {
+        if (remaining.length > 0) {
+          await loadConversation(remaining[0].id)
+        } else {
+          setConversationId(null)
+          setMessages([initialMessage])
+        }
+      }
+      setError(null)
+    } catch (deleteError) {
+      console.error('Could not delete conversation:', deleteError)
+      setError('Could not delete this conversation.')
+    }
+  }
+
+  const handleDeletePdf = async (pdf) => {
     if (!window.confirm(`Delete "${pdf.name}"?`)) {
       return
     }
@@ -177,22 +127,64 @@ function App() {
     }
   }
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError(null)
 
-  useEffect(() => {
-    if (!chatStorageKey) {
+    if (!file) {
+      setError('Please choose a PDF file before submitting.')
       return
     }
 
-    try {
-      localStorage.setItem(chatStorageKey, JSON.stringify(messages))
-      
-    } catch (storageError) {
-      console.error('Failed to save chat history:', storageError)
+    const trimmedPrompt = prompt.trim()
+    if (!trimmedPrompt) {
+      setError('Please enter a prompt to process the PDF.')
+      return
     }
-  }, [chatStorageKey, messages])
+
+    setLoading(true)
+    setPrompt('')
+
+    try {
+      let activeConversationId = conversationId
+      if (!activeConversationId) {
+        const newConversation = await createConversation(trimmedPrompt.slice(0, 255))
+        if (!newConversation) {
+          return
+        }
+        activeConversationId = newConversation.id
+      }
+
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('prompt', trimmedPrompt)
+      const response = await instance.post(
+        `api/conversations/${activeConversationId}/uploadpdf/`,
+        formData,
+      )
+
+      setMessages((current) => [...current, ...response.data.messages])
+      setConversations((current) => [
+        response.data.conversation,
+        ...current.filter((item) => item.id !== activeConversationId),
+      ])
+      await fetchUploadList()
+    } catch (uploadError) {
+      console.error('Could not process PDF prompt:', uploadError)
+      setError(uploadError.response?.data?.error || 'Could not process the PDF.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchConversations()
+    fetchUploadList()
+  }, [])
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading])
 
   return (
     <div className="page-shell">
@@ -206,8 +198,40 @@ function App() {
             </label>
             <input id="pdf-upload" type="file" accept="application/pdf" onChange={handleFileChange} />
           </div>
+          <div className="sidebar-card conversation-card">
+            <div className="conversation-list-heading">
+              <p className="sidebar-label">Conversations</p>
+              <button
+                className="new-conversation-button"
+                type="button"
+                onClick={() => createConversation()}
+                disabled={loading}
+              >
+                + New Chat
+              </button>
+            </div>
+            {conversations.map((conversation) => (
+              <div
+                className={`conversation-item ${conversation.id === conversationId ? 'active' : ''}`}
+                key={conversation.id}
+              >
+                <button
+                  className="conversation-open-button"
+                  type="button"
+                  onClick={() => loadConversation(conversation.id)}
+                  title={conversation.title}
+                >
+                  {conversation.title}
+                </button>
+                <DeleteButton
+                  onDelete={() => handleDeleteConversation(conversation)}
+                  label={`Delete conversation ${conversation.title}`}
+                />
+              </div>
+            ))}
+          </div>
           <div className="sidebar-card compact">
-            <p className="sidebar-label">Last Pdf Upload</p>
+            <p className="sidebar-label">Uploaded PDFs</p>
             
             {name?.map((pdf, index) => (
               <div className="pdf-name" key={pdf.id ?? `${pdf.name}-${index}`} title={pdf.name}>

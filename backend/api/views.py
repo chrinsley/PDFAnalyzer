@@ -1,17 +1,22 @@
-from pathlib import Path
-from django.conf import settings
+from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.response import Response
-from langchain_ollama import ChatOllama
 from langchain_core.prompts import PromptTemplate
 import PyPDF2
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
-from .models import UploadedPDF
-from rest_framework import viewsets
+from rest_framework import status, viewsets
+from .models import Conversation, Message, UploadedPDF
 from django.contrib.auth.models import User
-from .serializer import UserSerializer, UploadListSerializer
-from django.http import JsonResponse
+from .serializer import (
+    ConversationCreateSerializer,
+    ConversationDetailSerializer,
+    ConversationListSerializer,
+    MessageSerializer,
+    UserSerializer,
+    UploadListSerializer,
+)
 import os
 from groq import Groq
 from dotenv import load_dotenv
@@ -22,75 +27,111 @@ load_dotenv()
 client = Groq(
     api_key=os.getenv("GROQ_API_KEY")
 )
-def pdf_to_text(pdf_path):
-    with open(pdf_path, 'rb') as file:
-        reader = PyPDF2.PdfReader(file)
-        pages = [page.extract_text() for page in reader.pages]
+def pdf_to_text(pdf_file):
+    reader = PyPDF2.PdfReader(pdf_file)
+    pages = [page.extract_text() or '' for page in reader.pages]
     return '\n'.join(pages)
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def conversations(request):
+    if request.method == 'GET':
+        user_conversations = Conversation.objects.filter(user=request.user).order_by(
+            '-updated_at', '-id'
+        )
+        return Response(ConversationListSerializer(user_conversations, many=True).data)
+
+    serializer = ConversationCreateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    conversation = serializer.save(user=request.user)
+    return Response(
+        ConversationListSerializer(conversation).data,
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(['GET', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def conversation_detail(request, conversation_id):
+    conversation = get_object_or_404(
+        Conversation.objects.prefetch_related('messages'),
+        id=conversation_id,
+        user=request.user,
+    )
+
+    if request.method == 'DELETE':
+        conversation.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    return Response(ConversationDetailSerializer(conversation).data)
 
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
-def uploadpdf(request):
-    if request.method != 'POST':
-        return Response({'error': 'Method not allowed'}, status=405)
-
+def conversation_uploadpdf(request, conversation_id):
+    conversation = get_object_or_404(
+        Conversation,
+        id=conversation_id,
+        user=request.user,
+    )
     uploaded_file = request.FILES.get('file')
-    
-    prompt = request.data.get('prompt')
+    prompt = request.data.get('prompt', '').strip()
 
     if not uploaded_file:
-        return Response({'error': 'No file provided'}, status=400)
-
+        return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
     if not prompt:
-        return Response({'error': 'No prompt provided'}, status=400)
+        return Response({'error': 'No prompt provided'}, status=status.HTTP_400_BAD_REQUEST)
 
-    upload_dir = Path(settings.BASE_DIR) / 'uploads'
-    upload_dir.mkdir(parents=True, exist_ok=True)
-
-    safe_name = Path(uploaded_file.name).name
-    pdf_path = upload_dir / safe_name
-    print(request.user)
-    user = User.objects.get(username=request.user)
-    u = UploadedPDF.objects.create(name=uploaded_file.name, user=user, file=uploaded_file)
-    print(u)
-
-    with open(pdf_path, 'wb+') as out_file:
-        for chunk in uploaded_file.chunks():
-            out_file.write(chunk)
-
-    print("Saving PDF...")
-
-    text = pdf_to_text(str(pdf_path))
-
-    print("PDF extracted.")
-
-    content = {
-        'pdf_text': text,
-        'prompt': prompt
-    }
-
-
+    text = pdf_to_text(uploaded_file)
     prompt_template = PromptTemplate(
-        input_variables=["pdf_text", "prompt"],
-        template="{pdf_text}\n\n{prompt}"
+        input_variables=['pdf_text', 'prompt'],
+        template='{pdf_text}\n\n{prompt}',
     )
-
     chat_completion = client.chat.completions.create(
-    messages=[
-        {
-            "role": "user",
-            "content": prompt_template.format(**content)
-        }
-    ],
-   model="openai/gpt-oss-120b",
-)
+        messages=[
+            {
+                'role': 'user',
+                'content': prompt_template.format(pdf_text=text, prompt=prompt),
+            }
+        ],
+        model='openai/gpt-oss-120b',
+    )
+    assistant_reply = chat_completion.choices[0].message.content
+    if not assistant_reply:
+        return Response(
+            {'error': 'The assistant returned an empty response.'},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
 
-    # response = llm.invoke(prompt_template.format(**content))
+    uploaded_file.seek(0)
+    with transaction.atomic():
+        UploadedPDF.objects.create(
+            name=uploaded_file.name,
+            user=request.user,
+            conversation=conversation,
+            file=uploaded_file,
+        )
+        user_message = Message.objects.create(
+            conversation=conversation,
+            role=Message.USER,
+            content=prompt,
+        )
+        assistant_message = Message.objects.create(
+            conversation=conversation,
+            role=Message.ASSISTANT,
+            content=assistant_reply,
+        )
+        if conversation.title == 'New Conversation':
+            conversation.title = prompt[:255]
+        conversation.save(update_fields=['title', 'updated_at'])
 
-    # print("LLM finished.")
-    return Response({'response': chat_completion.choices[0].message.content})
+    return Response({
+        'response': assistant_reply,
+        'messages': MessageSerializer([user_message, assistant_message], many=True).data,
+        'conversation': ConversationListSerializer(conversation).data,
+    })
 
 
 @api_view(['GET'])

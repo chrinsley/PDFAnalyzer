@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import UploadedPDF
+from .models import Conversation, Message, UploadedPDF
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -23,3 +23,28 @@ class UploadListSerializer(serializers.ModelSerializer):
     class Meta:
         model = UploadedPDF
         fields = ['id', 'name']
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Message
+        fields = ['id', 'role', 'content', 'created_at']
+
+
+class ConversationListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conversation
+        fields = ['id', 'title', 'created_at', 'updated_at']
+
+
+class ConversationDetailSerializer(ConversationListSerializer):
+    messages = MessageSerializer(many=True, read_only=True)
+
+    class Meta(ConversationListSerializer.Meta):
+        fields = ConversationListSerializer.Meta.fields + ['messages']
+
+
+class ConversationCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conversation
+        fields = ['title']
